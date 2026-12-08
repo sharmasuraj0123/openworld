@@ -15,10 +15,22 @@ var _in_water := false
 
 @onready var rear_wheels: Array[VehicleWheel3D] = [$WheelRL, $WheelRR]
 @onready var headlights: Array[SpotLight3D] = [$HeadlightL, $HeadlightR]
-@onready var lamp_mat: StandardMaterial3D = ($Model/LampL as MeshInstance3D).mesh.material
+
+const WHEEL_MESHES := {
+	"wheel-front-left": "WheelFL", "wheel-front-right": "WheelFR",
+	"wheel-back-left": "WheelRL", "wheel-back-right": "WheelRR",
+}
 
 
 func _ready() -> void:
+	# The Kenney truck ships its wheels as separate meshes: hand each one to its VehicleWheel3D so
+	# it spins, steers and rides the suspension with the physics wheel.
+	var model := $Model as Node3D
+	for mesh_name in WHEEL_MESHES:
+		var mesh := model.get_node_or_null(mesh_name) as Node3D
+		if mesh:
+			mesh.reparent(get_node(WHEEL_MESHES[mesh_name]), false)
+			mesh.transform = Transform3D(Basis.from_scale(model.scale), Vector3.ZERO)
 	for w in rear_wheels:
 		dust.append(_make_dust(w.position + Vector3(0, -0.35, -0.25)))
 	for l in headlights:
@@ -84,7 +96,6 @@ func set_lights(on: bool) -> void:
 	lights_on = on
 	for l in headlights:
 		l.visible = on
-	lamp_mat.emission_energy_multiplier = 6.0 if on else 0.2
 
 
 func reset_upright() -> void:

@@ -1,18 +1,26 @@
 class_name Player
 extends CharacterBody3D
-## On-foot explorer: camera-relative movement, sprint, jump, and swimming at sea level.
+## On-foot explorer (KayKit Rogue_Hooded): camera-relative movement, sprint, jump, swimming at sea level.
 
 const WALK := 4.5
 const RUN := 9.5
 const JUMP := 5.2
 const SWIM_DEPTH := 1.25
+const MODEL := preload("res://art/kaykit/Rogue_Hooded.glb")
 
 var rig: CameraRig
 var controllable := true
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _bob := 0.0
+var anim: AnimationPlayer
+var _air := 0.0
+var _land_lock := 0.0
 
 @onready var body: Node3D = $Body
+
+
+func _ready() -> void:
+	anim = KayKit.spawn(MODEL, body)
+	KayKit.play(anim, "Idle")
 
 
 func _physics_process(dt: float) -> void:
@@ -31,13 +39,38 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= gravity * dt
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP
+		KayKit.play(anim, "Jump_Start", 1.5, 0.05)
 	move_and_slide()
 
 	var flat := Vector2(velocity.x, velocity.z)
 	if flat.length() > 0.3:
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-12.0 * dt))
-	_bob += flat.length() * dt * 2.2
-	body.position.y = absf(sin(_bob)) * 0.06 * clampf(flat.length() / RUN, 0.0, 1.0) if is_on_floor() else 0.0
+	_animate(flat.length(), swimming, dt)
+
+
+func _animate(spd: float, swimming: bool, dt: float) -> void:
+	var grounded := is_on_floor() or swimming
+	if grounded:
+		if _air > 0.45:
+			_land_lock = 0.25
+			KayKit.play(anim, "Jump_Land", 1.4, 0.05)
+		_air = 0.0
+	else:
+		_air += dt
+	if _land_lock > 0.0:
+		_land_lock -= dt
+	elif _air > 0.12:
+		KayKit.play(anim, "Jump_Idle")
+	elif swimming:
+		KayKit.play(anim, "Walking_B", 0.7)
+	elif spd > 6.5:
+		KayKit.play(anim, "Running_A", spd / 7.5)
+	elif spd > 3.0:
+		KayKit.play(anim, "Running_B", spd / 5.0)
+	elif spd > 0.3:
+		KayKit.play(anim, "Walking_A", maxf(spd / 1.8, 0.5))
+	elif anim.current_animation != "Jump_Start":
+		KayKit.play(anim, "Idle")
 
 
 func set_active(on: bool) -> void:

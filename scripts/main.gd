@@ -13,8 +13,11 @@ const NPC_LINES := [
 	"I saw a light out past the eastern beach.",
 	"Press L for headlights once the sun goes down.",
 ]
-const NPC_COLORS := [Color(0.75, 0.3, 0.25), Color(0.25, 0.45, 0.7), Color(0.85, 0.7, 0.3),
-	Color(0.35, 0.6, 0.35), Color(0.6, 0.35, 0.65), Color(0.85, 0.5, 0.2)]
+const NPC_MODELS := [
+	preload("res://art/kaykit/Barbarian.glb"), preload("res://art/kaykit/Knight.glb"),
+	preload("res://art/kaykit/Mage.glb"), preload("res://art/kaykit/Rogue.glb"),
+]
+const NPC_SITTERS := [1, 4]   # these two sit by the fire instead of wandering
 
 var info: Dictionary
 var spawn := Vector3.ZERO
@@ -65,10 +68,13 @@ func _ready() -> void:
 		n.home = spawn
 		n.npc_name = NPC_NAMES[i]
 		n.line = NPC_LINES[i]
-		n.color = NPC_COLORS[i]
+		n.model_scene = NPC_MODELS[i % NPC_MODELS.size()]
+		n.sitter = i in NPC_SITTERS
 		n.player = player
 		$NPCs.add_child(n)
-		n.global_position = ground(spawn + Vector3(cos(a), 0, sin(a)) * 7.0) + Vector3.UP * 0.1
+		var r := 2.4 if n.sitter else 7.0
+		n.global_position = ground(spawn + Vector3(cos(a), 0, sin(a)) * r) + Vector3.UP * 0.05
+		n.face_point(spawn)
 		npcs.append(n)
 
 	nav.terrain = terrain
@@ -335,6 +341,15 @@ func _run_tour() -> void:
 	print("[tour] terrain: %d regions, height range %s, colliders streamed from %d trees/rocks" % [terrain.data.get_region_count(), terrain.data.get_height_range(), world_colliders.count()])
 	await _wait(3.0)
 	await _shot(dir, "01_spawn")
+	# Close-up of the camp: wandering villagers and the two sitting at the fire.
+	rig.target = null
+	rig.global_position = ground(spawn + Vector3(6.0, 0, 6.0)) + Vector3.UP * 2.4
+	rig.rotation = Vector3(-0.28, PI * 0.25, 0.0)
+	rig.arm.spring_length = 0.0
+	await _wait(0.5)
+	await _shot(dir, "01b_camp")
+	rig.set_target(player, false)
+	rig.snap()
 
 	var p0 := player.global_position
 	Input.action_press("move_forward")

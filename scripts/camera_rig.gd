@@ -35,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_target(t: Node3D, is_vehicle: bool) -> void:
 	target = t
 	vehicle_mode = is_vehicle
-	distance = 8.5 if is_vehicle else 4.5
+	distance = 9.0 if is_vehicle else 4.5
 	_idle = 10.0
 	if is_vehicle:
 		yaw = heading_of(t)
@@ -55,7 +55,7 @@ static func heading_of(n: Node3D) -> float:
 
 
 func _target_point() -> Vector3:
-	return target.get_global_transform_interpolated().origin + Vector3.UP * (1.9 if vehicle_mode else 1.5)
+	return target.get_global_transform_interpolated().origin + Vector3.UP * (2.3 if vehicle_mode else 1.4)
 
 
 func _process(dt: float) -> void:
