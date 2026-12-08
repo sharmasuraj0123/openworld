@@ -16,4 +16,9 @@ static func spawn(effect: Resource, parent: Node, pos: Vector3, size := 1.0) -> 
 	parent.add_child(e)
 	e.global_position = pos
 	e.scale = Vector3.ONE * size
+	# Matching sound for effects that always have one.
+	if effect == FIREWORKS:
+		Sfx.at(Sfx.FIREWORK, parent, pos, 0.0, randf_range(0.9, 1.1), 25.0)
+	elif effect == SPLASH:
+		Sfx.at(Sfx.SPLASH, parent, pos, 0.0)
 	return e

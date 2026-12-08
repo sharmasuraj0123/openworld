@@ -26,6 +26,7 @@ var npcs: Array[Npc] = []
 var found := 0
 var driving := false
 var tour := false
+var ambience: Ambience
 var _fire_light: OmniLight3D
 
 @onready var terrain: Terrain3D = $Terrain3D
@@ -41,6 +42,7 @@ var _fire_light: OmniLight3D
 
 func _ready() -> void:
 	_setup_input()
+	Sfx.ensure_buses()
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://world/world_info.json"))
 	spawn = _v(info.spawn)
 	terrain.set_camera(rig.camera)
@@ -80,6 +82,13 @@ func _ready() -> void:
 	nav.terrain = terrain
 	nav.bake_around(spawn, camp)
 	hud.total = beacons.size()
+
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	ambience.terrain = terrain
+	ambience.day_night = day_night
+	ambience.listener = player
 
 	tour = "--tour" in OS.get_cmdline_user_args()
 	if tour:
@@ -154,12 +163,14 @@ func _interact() -> void:
 		player.set_active(true)
 		rig.set_target(player, false)
 		world_colliders.focus = player
+		ambience.listener = player
 	elif player.global_position.distance_to(vehicle.global_position) < 4.5:
 		driving = true
 		vehicle.driving = true
 		player.set_active(false)
 		rig.set_target(vehicle, true)
 		world_colliders.focus = vehicle
+		ambience.listener = vehicle
 
 
 func _on_beacon_collected(_b: Beacon) -> void:
@@ -244,6 +255,7 @@ func _build_camp(c: Vector3) -> void:
 	var fire := _make_fire()
 	camp.add_child(fire)
 	fire.global_position = center + Vector3.UP * 0.2
+	Sfx.loop_3d(fire, Sfx.FIRE, 5.0, 45.0, 6.0)
 
 	# Tents facing the fire, plus some crates. Static colliders also feed the navmesh bake.
 	for i in 5:
@@ -337,10 +349,18 @@ func _run_tour() -> void:
 	var dir := ProjectSettings.globalize_path("res://shots")
 	DirAccess.make_dir_recursive_absolute(dir)
 	FileAccess.open(dir.path_join(".gdignore"), FileAccess.WRITE)
+	var rec := AudioEffectRecord.new()   # the whole mix goes to shots/tour_audio.wav
+	var record := not "--no-record" in OS.get_cmdline_user_args()
+	if "--mute" in OS.get_cmdline_user_args():
+		AudioServer.set_bus_volume_db(0, -80.0)   # silent output; record taps before the master fader
+	if record:
+		AudioServer.add_bus_effect(0, rec)
+		rec.set_recording_active(true)
 	print("[tour] physics engine setting: ", ProjectSettings.get_setting("physics/3d/physics_engine"))
 	print("[tour] terrain: %d regions, height range %s, colliders streamed from %d trees/rocks" % [terrain.data.get_region_count(), terrain.data.get_height_range(), world_colliders.count()])
 	await _wait(3.0)
 	await _shot(dir, "01_spawn")
+	_audio_report("camp")
 	# Close-up of the camp: wandering villagers and the two sitting at the fire.
 	rig.target = null
 	rig.global_position = ground(spawn + Vector3(6.0, 0, 6.0)) + Vector3.UP * 2.4
@@ -367,8 +387,15 @@ func _run_tour() -> void:
 	await _wait(4.0)
 	print("[tour] truck covered %.1f m in 4 s, now %d km/h" % [v0.distance_to(vehicle.global_position), int(vehicle.forward_speed() * 3.6)])
 	await _shot(dir, "02_driving")
+	_audio_report("driving")
 	Input.action_press("move_right")
-	await _wait(1.5)
+	var peak_skid := 0.0
+	var turn_end := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < turn_end:
+		await get_tree().physics_frame
+		peak_skid = maxf(peak_skid, vehicle.skid)
+	_audio_report("hard turn")
+	print("[tour]   peak tyre squeal during the turn: %.2f" % peak_skid)
 	Input.action_release("move_right")
 	Input.action_release("move_forward")
 	print("[tour] steering right turned heading by %.0f deg (negative = clockwise/right)" % rad_to_deg(wrapf(CameraRig.heading_of(vehicle) - yaw0, -PI, PI)))
@@ -392,18 +419,23 @@ func _run_tour() -> void:
 	rig.snap()
 	await _wait(1.5)
 	await _shot(dir, "03_beacon")
+	_audio_report("beacon/coast")
 	vehicle.global_position = target.global_position + Vector3.UP * 1.0
 	vehicle.reset_physics_interpolation()
 	await _wait(0.7)
 	await _shot(dir, "04_collect")
+	_audio_report("collect")
 	print("[tour] beacons found: %d" % found)
 
 	rig.target = null
 	rig.global_position = spawn + Vector3(0, 260, 520)
 	rig.rotation = Vector3(-0.42, 0.0, 0.0)
 	rig.arm.spring_length = 0.0
+	ambience.listener = rig
 	await _wait(2.0)
 	await _shot(dir, "05_aerial")
+	_audio_report("aerial")
+	ambience.listener = vehicle
 
 	day_night.hours = 21.0
 	vehicle.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), ground(spawn + Vector3(12, 0, 14)) + Vector3.UP * 0.6)
@@ -414,5 +446,22 @@ func _run_tour() -> void:
 	rig.snap()
 	await _wait(2.0)
 	await _shot(dir, "06_night")
+	_audio_report("night camp")
 	print("[tour] fps at end: %d" % Engine.get_frames_per_second())
+	if record:
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(dir.path_join("tour_audio.wav"))
+		print("[tour] saved tour_audio.wav")
 	get_tree().quit()
+
+
+func _audio_report(label: String) -> void:
+	var peaks := []
+	for b in ["Master", "SFX", "Ambience"]:
+		var i := AudioServer.get_bus_index(b)
+		peaks.append("%s %.0f" % [b, maxf(AudioServer.get_bus_peak_volume_left_db(i, 0), AudioServer.get_bus_peak_volume_right_db(i, 0))])
+	print("[tour] audio @ %-12s peak dB: %s | engine %s pitch %.2f | skid %.2f | shore %.2f | %d fps" % [label, ", ".join(peaks),
+		"on" if vehicle.engine_audio.playing else "off", vehicle.engine_audio.pitch_scale, vehicle.skid, ambience.shore,
+		Engine.get_frames_per_second()])
+	print("[tour]   frame cost: process %.1f ms, physics %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])

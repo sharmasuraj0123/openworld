@@ -12,8 +12,10 @@ var rig: CameraRig
 var controllable := true
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
+var steps: AudioStreamPlayer3D
 var _air := 0.0
 var _land_lock := 0.0
+var _was_swimming := false
 
 @onready var body: Node3D = $Body
 
@@ -21,6 +23,7 @@ var _land_lock := 0.0
 func _ready() -> void:
 	anim = KayKit.spawn(MODEL, body)
 	KayKit.play(anim, "Idle")
+	steps = Sfx.loop_3d(self, Sfx.STEPS, 5.0, 40.0, -80.0)
 
 
 func _physics_process(dt: float) -> void:
@@ -40,12 +43,29 @@ func _physics_process(dt: float) -> void:
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP
 		KayKit.play(anim, "Jump_Start", 1.5, 0.05)
+		Sfx.at(Sfx.JUMP, get_parent(), global_position, -8.0, randf_range(0.95, 1.08))
 	move_and_slide()
 
 	var flat := Vector2(velocity.x, velocity.z)
 	if flat.length() > 0.3:
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-12.0 * dt))
+	if swimming and not _was_swimming:
+		Sfx.at(Sfx.SPLASH, get_parent(), global_position, -4.0)
+	_was_swimming = swimming
 	_animate(flat.length(), swimming, dt)
+	_footsteps(flat.length(), swimming)
+
+
+func _footsteps(spd: float, swimming: bool) -> void:
+	# One looping step sample: cadence via pitch, quieter and duller on sand, brighter on rock.
+	var walking := is_on_floor() and not swimming and spd > 0.5
+	var surface := 1.0
+	if global_position.y < 3.2:
+		surface = 0.85
+	elif get_floor_normal().y < 0.88:
+		surface = 1.12
+	steps.pitch_scale = (0.75 + spd / RUN * 0.75) * surface
+	steps.volume_db = linear_to_db(lerpf(0.35, 0.8, spd / RUN) * (0.7 if surface < 1.0 else 1.0)) if walking else -80.0
 
 
 func _animate(spd: float, swimming: bool, dt: float) -> void:
@@ -54,6 +74,7 @@ func _animate(spd: float, swimming: bool, dt: float) -> void:
 		if _air > 0.45:
 			_land_lock = 0.25
 			KayKit.play(anim, "Jump_Land", 1.4, 0.05)
+			Sfx.at(Sfx.LAND, get_parent(), global_position, -2.0, randf_range(0.9, 1.05))
 		_air = 0.0
 	else:
 		_air += dt
@@ -79,3 +100,5 @@ func set_active(on: bool) -> void:
 	collision_layer = 2 if on else 0
 	collision_mask = 7 if on else 0
 	velocity = Vector3.ZERO
+	if steps:
+		steps.volume_db = -80.0

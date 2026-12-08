@@ -10,6 +10,10 @@ extends VehicleBody3D
 var driving := false
 var lights_on := false
 var dust: Array[GPUParticles3D] = []
+var engine_audio: AudioStreamPlayer3D
+var skid_audio: AudioStreamPlayer3D
+var skid := 0.0          # 0..1, how hard the rear tyres are sliding
+var _engine_on := 0.0    # 0 off .. 1 running (fades on enter/exit)
 var _prev_vel := Vector3.ZERO
 var _in_water := false
 
@@ -33,6 +37,8 @@ func _ready() -> void:
 			mesh.transform = Transform3D(Basis.from_scale(model.scale), Vector3.ZERO)
 	for w in rear_wheels:
 		dust.append(_make_dust(w.position + Vector3(0, -0.35, -0.25)))
+	engine_audio = Sfx.loop_3d(self, Sfx.ENGINE, 10.0, 150.0, -80.0, false)
+	skid_audio = Sfx.loop_3d(self, Sfx.SKID, 8.0, 100.0, -80.0)
 	for l in headlights:
 		l.look_at(l.global_position + global_basis.z * 10.0 - global_basis.y * 1.3)
 	set_lights(false)
@@ -45,8 +51,9 @@ func forward_speed() -> float:
 func _physics_process(dt: float) -> void:
 	var speed := forward_speed()
 	var steer_in := 0.0
+	var throttle := 0.0
 	if driving:
-		var throttle := Input.get_action_strength("move_forward")
+		throttle = Input.get_action_strength("move_forward")
 		var reverse := Input.get_action_strength("move_back")
 		steer_in = Input.get_axis("move_right", "move_left")
 		var power := 1.0 - clampf(absf(speed) / top_speed, 0.0, 1.0)
@@ -81,15 +88,46 @@ func _physics_process(dt: float) -> void:
 	if submerged:
 		engine_force *= 0.3
 
-	# Hard knocks get an impact burst.
-	if driving and (linear_velocity - _prev_vel).length() > 6.0:
+	# Knocks and hard landings: a thud scaled by the jolt, plus an impact burst for big ones.
+	var jolt := (linear_velocity - _prev_vel).length()
+	if jolt > 3.5:
+		Sfx.at(Sfx.IMPACT, get_parent(), global_position + Vector3.UP, linear_to_db(clampf(jolt / 14.0, 0.25, 1.0)), randf_range(0.8, 1.05))
+	if driving and jolt > 6.0:
 		Fx.spawn(Fx.HIT, get_parent(), global_position + global_basis.z * 2.0 + Vector3.UP, 1.0)
 	_prev_vel = linear_velocity
+	_update_audio(dt, speed, throttle)
 
 	var kick := driving and absf(speed) > 6.0 and not submerged
 	for i in dust.size():
 		dust[i].emitting = kick and rear_wheels[i].is_in_contact()
 		dust[i].amount_ratio = clampf(absf(speed) / top_speed * 1.5, 0.2, 1.0)
+
+
+func _update_audio(dt: float, speed: float, throttle: float) -> void:
+	# Engine: fades in when someone gets in, pitch follows road speed with a faked 3-gear climb.
+	_engine_on = move_toward(_engine_on, 1.0 if driving else 0.0, dt * (1.5 if driving else 0.5))
+	if _engine_on > 0.0 and not engine_audio.playing:
+		engine_audio.play()
+	elif _engine_on <= 0.0 and engine_audio.playing:
+		engine_audio.stop()
+	var rev := clampf(absf(speed) / top_speed, 0.0, 1.0)
+	var gear := fmod(minf(rev, 0.999) * 3.0, 1.0)
+	var pitch := (0.65 + rev * 0.55 + gear * 0.35 + throttle * 0.1) * lerpf(0.6, 1.0, _engine_on)
+	engine_audio.pitch_scale = lerpf(engine_audio.pitch_scale, pitch, 1.0 - exp(-8.0 * dt))
+	engine_audio.volume_db = linear_to_db(maxf(lerpf(0.35, 0.85, maxf(throttle, rev)) * _engine_on, 0.0001))
+
+	# Tyres: rear-wheel grip loss or sideways slide while touching the ground.
+	var grounded := rear_wheels[0].is_in_contact() or rear_wheels[1].is_in_contact()
+	var grip := minf(rear_wheels[0].get_skidinfo(), rear_wheels[1].get_skidinfo())
+	var lateral := absf(linear_velocity.dot(global_basis.x))
+	var corner := absf(angular_velocity.y) * absf(speed)   # centripetal accel, m/s²
+	var want := 0.0
+	if grounded and not _in_water:
+		want = maxf((1.0 - grip) * clampf(absf(speed) / 8.0, 0.0, 1.0), clampf((lateral - 2.5) / 6.0, 0.0, 1.0))
+		want = maxf(want, clampf((corner - 8.0) / 14.0, 0.0, 1.0) * 0.8)   # squeal in hard corners
+	skid = lerpf(skid, want, 1.0 - exp(-10.0 * dt))
+	skid_audio.volume_db = linear_to_db(maxf(skid * 0.6, 0.0001))
+	skid_audio.pitch_scale = 0.9 + skid * 0.2
 
 
 func set_lights(on: bool) -> void:
