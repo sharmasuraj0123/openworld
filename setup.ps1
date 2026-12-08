@@ -116,10 +116,21 @@ if ($RebuildWorld) {
 }
 
 Write-Host "[4/4] First import (registers add-ons, imports textures and effects)"
+# Run Godot as its own process: Windows PowerShell turns harmless stderr warnings into terminating
+# errors when native output is redirected. Output goes to .tools\import.log instead.
+$log = Join-Path $tools "import.log"
+function Invoke-GodotImport([int]$pass) {
+    $p = Start-Process -FilePath $godot -ArgumentList @("--headless", "--path", "`"$root`"", "--import") `
+        -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$log.$pass.out" -RedirectStandardError "$log.$pass.err"
+    if ($p.ExitCode -ne 0) { throw "Godot import pass $pass failed (exit $($p.ExitCode)). See $log.$pass.err" }
+}
 # Two passes: the first discovers the GDExtensions, the second imports with their importers active.
-& $godot --headless --path $root --import 2>&1 | Out-Null
-& $godot --headless --path $root --import 2>&1 | Out-Null
+Invoke-GodotImport 1
+Invoke-GodotImport 2
 if (-not (Test-Path (Join-Path $root ".godot\extension_list.cfg"))) { throw "Godot import did not register the add-ons." }
+$effects = @(Get-ChildItem (Join-Path $root ".godot\imported") -Filter "*.efkefc-*" -ErrorAction SilentlyContinue).Count
+if ($effects -eq 0) { throw "Effekseer effects were not imported. See $log.2.err" }
+Write-Host "  imported $effects effects"
 
 Write-Host ""
 Write-Host "Setup complete. Play with .\run.ps1, edit with .\edit.ps1"
