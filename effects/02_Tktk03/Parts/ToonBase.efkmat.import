@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://drbblgot8nlms"
+path="res://.godot/imported/ToonBase.efkmat-e54762ded43b8db1b7bd8bfdd1228ce4.res"
+
+[deps]
+
+source_file="res://effects/02_Tktk03/Parts/ToonBase.efkmat"
+dest_files=["res://.godot/imported/ToonBase.efkmat-e54762ded43b8db1b7bd8bfdd1228ce4.res"]
+
+[params]
+
+compress=true

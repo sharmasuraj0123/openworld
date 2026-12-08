@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/npc.gd" id="1_script"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.32
+height = 1.75
+
+[sub_resource type="CapsuleMesh" id="torso"]
+radius = 0.3
+height = 1.4
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+albedo_color = Color(0.86, 0.68, 0.55, 1)
+roughness = 0.8
+
+[sub_resource type="SphereMesh" id="head"]
+material = SubResource("skin")
+radius = 0.2
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="hat_mat"]
+albedo_color = Color(0.35, 0.25, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="hat"]
+material = SubResource("hat_mat")
+top_radius = 0.12
+bottom_radius = 0.32
+height = 0.16
+
+[node name="Npc" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_script")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("shape")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("torso")
+
+[node name="Head" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+mesh = SubResource("head")
+
+[node name="Hat" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
+mesh = SubResource("hat")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.8
+target_desired_distance = 1.0
+height = 1.75
+radius = 0.4

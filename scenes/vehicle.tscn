@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="chassis_shape"]
+size = Vector3(1.8, 0.62, 4.2)
+
+[sub_resource type="BoxShape3D" id="cabin_shape"]
+size = Vector3(1.6, 0.6, 2.0)
+
+[sub_resource type="StandardMaterial3D" id="paint"]
+albedo_color = Color(0.09, 0.47, 0.52, 1)
+metallic = 0.45
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.06, 0.07, 0.08, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+albedo_color = Color(0.1, 0.14, 0.18, 1)
+metallic = 0.8
+roughness = 0.05
+
+[sub_resource type="StandardMaterial3D" id="lamp"]
+albedo_color = Color(1, 0.96, 0.85, 1)
+emission_enabled = true
+emission = Color(1, 0.95, 0.8, 1)
+emission_energy_multiplier = 0.2
+
+[sub_resource type="StandardMaterial3D" id="tail"]
+albedo_color = Color(0.6, 0.05, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.1, 0.1, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="body_mesh"]
+material = SubResource("paint")
+size = Vector3(1.8, 0.62, 4.2)
+
+[sub_resource type="BoxMesh" id="cabin_mesh"]
+material = SubResource("glass")
+size = Vector3(1.62, 0.6, 2.0)
+
+[sub_resource type="BoxMesh" id="roof_mesh"]
+material = SubResource("paint")
+size = Vector3(1.68, 0.08, 2.06)
+
+[sub_resource type="BoxMesh" id="bumper_mesh"]
+material = SubResource("dark")
+size = Vector3(1.95, 0.22, 0.22)
+
+[sub_resource type="BoxMesh" id="lamp_mesh"]
+material = SubResource("lamp")
+size = Vector3(0.36, 0.16, 0.06)
+
+[sub_resource type="BoxMesh" id="tail_mesh"]
+material = SubResource("tail")
+size = Vector3(0.3, 0.14, 0.06)
+
+[sub_resource type="CylinderMesh" id="wheel_mesh"]
+material = SubResource("dark")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.32
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="hub_mesh"]
+material = SubResource("paint")
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.34
+radial_segments = 12
+
+[node name="Vehicle" type="VehicleBody3D"]
+collision_layer = 2
+collision_mask = 7
+mass = 1200.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.25, 0)
+script = ExtResource("1_script")
+
+[node name="ChassisShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("chassis_shape")
+
+[node name="CabinShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.36, -0.35)
+shape = SubResource("cabin_shape")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Cabin" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.36, -0.35)
+mesh = SubResource("cabin_mesh")
+
+[node name="Roof" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -0.35)
+mesh = SubResource("roof_mesh")
+
+[node name="BumperFront" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 2.15)
+mesh = SubResource("bumper_mesh")
+
+[node name="BumperRear" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, -2.15)
+mesh = SubResource("bumper_mesh")
+
+[node name="LampL" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.86, 2.11)
+mesh = SubResource("lamp_mesh")
+
+[node name="LampR" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.86, 2.11)
+mesh = SubResource("lamp_mesh")
+
+[node name="TailL" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.86, -2.11)
+mesh = SubResource("tail_mesh")
+
+[node name="TailR" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.86, -2.11)
+mesh = SubResource("tail_mesh")
+
+[node name="HeadlightL" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.6, 0.86, 2.2)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 6.0
+spot_range = 80.0
+spot_angle = 32.0
+
+[node name="HeadlightR" type="SpotLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.6, 0.86, 2.2)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 6.0
+spot_range = 80.0
+spot_angle = 32.0
+
+[node name="WheelFL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.5, 1.35)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.42
+wheel_rest_length = 0.3
+wheel_friction_slip = 1.8
+suspension_travel = 0.3
+suspension_stiffness = 30.0
+suspension_max_force = 12000.0
+damping_compression = 2.8
+damping_relaxation = 3.2
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelFL"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel_mesh")
+
+[node name="Hub" type="MeshInstance3D" parent="WheelFL/Mesh"]
+mesh = SubResource("hub_mesh")
+
+[node name="WheelFR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.5, 1.35)
+use_as_traction = true
+use_as_steering = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.42
+wheel_rest_length = 0.3
+wheel_friction_slip = 1.8
+suspension_travel = 0.3
+suspension_stiffness = 30.0
+suspension_max_force = 12000.0
+damping_compression = 2.8
+damping_relaxation = 3.2
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelFR"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel_mesh")
+
+[node name="Hub" type="MeshInstance3D" parent="WheelFR/Mesh"]
+mesh = SubResource("hub_mesh")
+
+[node name="WheelRL" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 0.5, -1.35)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.42
+wheel_rest_length = 0.3
+wheel_friction_slip = 1.8
+suspension_travel = 0.3
+suspension_stiffness = 30.0
+suspension_max_force = 12000.0
+damping_compression = 2.8
+damping_relaxation = 3.2
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelRL"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel_mesh")
+
+[node name="Hub" type="MeshInstance3D" parent="WheelRL/Mesh"]
+mesh = SubResource("hub_mesh")
+
+[node name="WheelRR" type="VehicleWheel3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.5, -1.35)
+use_as_traction = true
+wheel_roll_influence = 0.05
+wheel_radius = 0.42
+wheel_rest_length = 0.3
+wheel_friction_slip = 1.8
+suspension_travel = 0.3
+suspension_stiffness = 30.0
+suspension_max_force = 12000.0
+damping_compression = 2.8
+damping_relaxation = 3.2
+
+[node name="Mesh" type="MeshInstance3D" parent="WheelRR"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("wheel_mesh")
+
+[node name="Hub" type="MeshInstance3D" parent="WheelRR/Mesh"]
+mesh = SubResource("hub_mesh")

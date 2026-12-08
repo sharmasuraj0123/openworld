@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://cnicdnggpeyid"
+path="res://.godot/imported/Simple_Turbulence_Fireworks.efkefc-32d957bb1f9d32430e2af516899aaec6.res"
+
+[deps]
+
+source_file="res://effects/00_Basic/Simple_Turbulence_Fireworks.efkefc"
+dest_files=["res://.godot/imported/Simple_Turbulence_Fireworks.efkefc-32d957bb1f9d32430e2af516899aaec6.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

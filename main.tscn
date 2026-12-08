@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Terrain3DMaterial" path="res://world/terrain_material.tres" id="2_tmat"]
+[ext_resource type="Terrain3DAssets" path="res://world/terrain_assets.tres" id="3_tassets"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="5_vehicle"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://scripts/day_night.gd" id="7_daynight"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="8_hud"]
+[ext_resource type="Script" path="res://scripts/water.gd" id="9_water"]
+[ext_resource type="Shader" path="res://world/water.gdshader" id="10_water_shader"]
+[ext_resource type="Script" path="res://scripts/nav_baker.gd" id="11_nav"]
+[ext_resource type="Script" path="res://scripts/world_colliders.gd" id="12_colliders"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.2, 0.4, 0.74, 1)
+sky_horizon_color = Color(0.68, 0.78, 0.9, 1)
+ground_bottom_color = Color(0.1, 0.12, 0.14, 1)
+ground_horizon_color = Color(0.68, 0.78, 0.9, 1)
+sun_angle_max = 25.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 4
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.68, 0.78, 0.9, 1)
+fog_density = 0.00035
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.3
+
+[sub_resource type="FastNoiseLite" id="water_noise"]
+frequency = 0.03
+
+[sub_resource type="NoiseTexture2D" id="water_normal"]
+width = 512
+height = 512
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+noise = SubResource("water_noise")
+
+[sub_resource type="ShaderMaterial" id="water_mat"]
+render_priority = -1
+shader = ExtResource("10_water_shader")
+shader_parameter/normal_map = SubResource("water_normal")
+
+[sub_resource type="PlaneMesh" id="water_mesh"]
+material = SubResource("water_mat")
+size = Vector2(40000, 40000)
+
+[sub_resource type="SphereShape3D" id="arm_shape"]
+radius = 0.25
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 50, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 350.0
+
+[node name="Terrain3D" type="Terrain3D" parent="."]
+data_directory = "res://world/terrain"
+material = ExtResource("2_tmat")
+assets = ExtResource("3_tassets")
+collision_mode = 3
+
+[node name="Water" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("water_mesh")
+script = ExtResource("9_water")
+
+[node name="WorldColliders" type="Node3D" parent="."]
+script = ExtResource("12_colliders")
+
+[node name="Camp" type="Node3D" parent="."]
+
+[node name="NavRegion" type="NavigationRegion3D" parent="."]
+script = ExtResource("11_nav")
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="Beacons" type="Node3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("4_player")]
+
+[node name="Vehicle" parent="." instance=ExtResource("5_vehicle")]
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("6_rig")
+
+[node name="Arm" type="SpringArm3D" parent="CameraRig"]
+collision_mask = 1
+shape = SubResource("arm_shape")
+spring_length = 4.5
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Arm"]
+current = true
+fov = 70.0
+far = 3500.0
+
+[node name="DayNight" type="Node" parent="." node_paths=PackedStringArray("sun", "env")]
+script = ExtResource("7_daynight")
+sun = NodePath("../Sun")
+env = NodePath("../WorldEnvironment")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("8_hud")

@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://8c3jis163jb1"
+path="res://.godot/imported/Aura01.efkefc-68862a34e5b795a1bb278cbe3c197841.res"
+
+[deps]
+
+source_file="res://effects/00_Version16/Aura01.efkefc"
+dest_files=["res://.godot/imported/Aura01.efkefc-68862a34e5b795a1bb278cbe3c197841.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

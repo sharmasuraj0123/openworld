@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://world/props/rock_b_mesh.res" id="1_la5la"]
+
+[node name="RockB" type="Node3D" unique_id=1803030205]
+
+[node name="MeshInstance3D_LOD0" type="MeshInstance3D" parent="." unique_id=1096962787]
+mesh = ExtResource("1_la5la")

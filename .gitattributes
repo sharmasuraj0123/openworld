@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.exr binary
+*.res binary
+*.bin binary
+*.efkefc binary
+*.efkmat binary
+*.efkmodel binary
+*.fbx binary
+*.glb binary

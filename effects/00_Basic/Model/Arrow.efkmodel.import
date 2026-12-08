@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://c7woy0ro5v6rl"
+path="res://.godot/imported/Arrow.efkmodel-cd52e4eddff4c107503d0229710d6737.res"
+
+[deps]
+
+source_file="res://effects/00_Basic/Model/Arrow.efkmodel"
+dest_files=["res://.godot/imported/Arrow.efkmodel-cd52e4eddff4c107503d0229710d6737.res"]
+
+[params]
+
+compress=true

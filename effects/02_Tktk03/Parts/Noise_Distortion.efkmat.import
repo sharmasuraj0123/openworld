@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://cci7mer44j71v"
+path="res://.godot/imported/Noise_Distortion.efkmat-323157dbc7c3309a49b9e912fdc2c5ec.res"
+
+[deps]
+
+source_file="res://effects/02_Tktk03/Parts/Noise_Distortion.efkmat"
+dest_files=["res://.godot/imported/Noise_Distortion.efkmat-323157dbc7c3309a49b9e912fdc2c5ec.res"]
+
+[params]
+
+compress=true

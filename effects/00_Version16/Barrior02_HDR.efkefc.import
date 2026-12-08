@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://7na1ve2ajhso"
+path="res://.godot/imported/Barrior02_HDR.efkefc-015b001ca5d52c2dc754b8e587f49a17.res"
+
+[deps]
+
+source_file="res://effects/00_Version16/Barrior02_HDR.efkefc"
+dest_files=["res://.godot/imported/Barrior02_HDR.efkefc-015b001ca5d52c2dc754b8e587f49a17.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true
