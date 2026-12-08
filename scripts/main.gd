@@ -93,6 +93,9 @@ func _ready() -> void:
 	tour = "--tour" in OS.get_cmdline_user_args()
 	if tour:
 		_run_tour()
+	elif "--clip" in OS.get_cmdline_user_args():
+		tour = true   # no mouse capture
+		_run_clip()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		hud.toast("Find the %d beacons" % beacons.size())
@@ -209,7 +212,8 @@ func _process(_dt: float) -> void:
 		"%s%s" % [day_night.clock(), "  x60" if day_night.speed_mult > 1.0 else ""]]
 	if driving:
 		lines.append("%d km/h" % int(absf(vehicle.forward_speed()) * 3.6))
-	lines.append("%d fps" % Engine.get_frames_per_second())
+	if Engine.get_write_movie_path().is_empty():   # meaningless while Movie Maker records
+		lines.append("%d fps" % Engine.get_frames_per_second())
 	hud.set_stats("\n".join(lines))
 
 	var prompt := ""
@@ -395,7 +399,7 @@ func _run_tour() -> void:
 		await get_tree().physics_frame
 		peak_skid = maxf(peak_skid, vehicle.skid)
 	_audio_report("hard turn")
-	print("[tour]   peak tyre squeal during the turn: %.2f" % peak_skid)
+	print("[tour]   peak tyre squeal during the turn: %.2f, truck upright %.2f (1 = level, <0.5 = rolled)" % [peak_skid, vehicle.global_basis.y.dot(Vector3.UP)])
 	Input.action_release("move_right")
 	Input.action_release("move_forward")
 	print("[tour] steering right turned heading by %.0f deg (negative = clockwise/right)" % rad_to_deg(wrapf(CameraRig.heading_of(vehicle) - yaw0, -PI, PI)))
@@ -452,6 +456,28 @@ func _run_tour() -> void:
 		rec.set_recording_active(false)
 		rec.get_recording().save_to_wav(dir.path_join("tour_audio.wav"))
 		print("[tour] saved tour_audio.wav")
+	get_tree().quit()
+
+
+## 5-second scripted drive past the camp toward the mountain, for recording with
+## `--write-movie` (see run.ps1 -Clip). Movie Maker steps time per frame, so timing is exact.
+func _run_clip() -> void:
+	hud.toggle_help()
+	var start := ground(spawn + Vector3(-20.0, 0.0, 48.0)) + Vector3.UP * 0.6
+	vehicle.global_transform = Transform3D(Basis(Vector3.UP, PI), start)   # facing north (-Z)
+	vehicle.reset_physics_interpolation()
+	player.global_position = vehicle.global_position + vehicle.global_basis.x * 2.6
+	_interact()
+	rig.pitch = -0.18
+	rig.snap()
+	Input.action_press("move_forward")
+	await _wait(2.2)
+	Input.action_press("move_right", 0.45)   # ease toward the camp
+	await _wait(1.3)
+	Input.action_release("move_right")
+	await _wait(1.5)
+	Input.action_release("move_forward")
+	print("[clip] end: %d km/h, truck upright %.2f" % [int(vehicle.forward_speed() * 3.6), vehicle.global_basis.y.dot(Vector3.UP)])
 	get_tree().quit()
 
 

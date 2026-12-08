@@ -68,7 +68,7 @@ func _physics_process(dt: float) -> void:
 			brake = 0.0 if throttle > 0.0 else 1.5
 		var hand := Input.is_action_pressed("jump")
 		for w in rear_wheels:
-			w.wheel_friction_slip = 1.0 if hand else 1.8
+			w.wheel_friction_slip = 0.9 if hand else 1.35
 			if hand:
 				w.brake = max_brake * 1.5
 	else:

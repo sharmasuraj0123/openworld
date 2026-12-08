@@ -31,6 +31,7 @@ Other options: `-RebuildWorld` regenerates the island instead of using the commi
 ```powershell
 .\run.ps1          # play
 .\run.ps1 -Tour    # scripted check: walks, drives, collects a beacon, saves screenshots to .\shots
+.\run.ps1 -Clip    # records a 5 s scripted drive with Godot Movie Maker to .\shots\gameplay.mp4 (needs ffmpeg for mp4)
 .\edit.ps1         # open in the Godot editor
 .\build.ps1        # regenerate the island (overwrites world data)
 ```
