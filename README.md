@@ -132,3 +132,10 @@ setup.ps1, run.ps1, edit.ps1, build.ps1
 - Terrain textures: [ambientCG](https://ambientcg.com) Ground037, Rock023 (CC0), via the Terrain3D demo.
 - Effects: Effekseer sample effects (CC0).
 - Add-ons installed by setup keep their own licenses: Terrain3D (MIT), Effekseer (MIT), Godot (MIT).
+
+## License
+
+The code and the generated content in this repository are released under the [MIT License](LICENSE).
+Third-party assets keep their own licenses, listed under Credits and in the license file next to each
+asset folder (KayKit, Kenney and the Effekseer samples are CC0). Godot and the add-ons that `setup.ps1`
+downloads are not part of this repository and keep their own licenses.
